@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>ULTRA FINAL</title>
+
+<style>
+body {
+  margin:0;
+  overflow:hidden;
+  background:#202124;
+  font-family:Arial;
+}
+
+/* okna chaos */
+.window {
+  position:absolute;
+  width:300px;
+  height:150px;
+  background:white;
+  border-radius:10px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+/* glitch */
+.glitch {
+  position:fixed;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  animation:glitch 0.15s infinite;
+}
+@keyframes glitch {
+  0%{background:rgba(255,0,0,0.08);}
+  50%{background:rgba(120,0,0,0.15);}
+  100%{background:rgba(255,0,0,0.05);}
+}
+
+/* oczy rogi */
+.corner {
+  position:fixed;
+  display:flex;
+  gap:5px;
+  z-index:99999;
+}
+#tl{top:10px;left:10px;}
+#tr{top:10px;right:10px;}
+#bl{bottom:10px;left:10px;}
+#br{bottom:10px;right:10px;}
+
+.eye {
+  width:30px;
+  height:30px;
+  background:white;
+  border-radius:50%;
+  position:relative;
+  overflow:hidden;
+}
+.pupil {
+  width:10px;
+  height:10px;
+  background:black;
+  border-radius:50%;
+  position:absolute;
+  top:10px;
+  left:10px;
+}
+
+/* ghost */
+#ghost {
+  position:fixed;
+  bottom:0;
+  left:50%;
+  width:200px;
+  height:300px;
+  background:url("https://i.imgur.com/8fK4h6R.png") no-repeat center;
+  background-size:contain;
+  opacity:0;
+  transform:translateX(-50%) scale(0.5);
+}
+
+/* jumpscare */
+#jumpscare {
+  position:fixed;
+  width:100%;
+  height:100%;
+  display:none;
+  z-index:999999;
+}
+#jumpscare img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* final msg */
+#finalMessage {
+  position:fixed;
+  width:100%;
+  height:100%;
+  display:none;
+  justify-content:center;
+  align-items:center;
+  background:black;
+  color:red;
+  font-size:40px;
+  z-index:999999;
+}
+</style>
+</head>
+
+<body>
+
+<div class="glitch"></div>
+
+<div id="ghost"></div>
+<div id="jumpscare"><img id="jimg"></div>
+<div id="finalMessage"></div>
+
+<div id="tl" class="corner"></div>
+<div id="tr" class="corner"></div>
+<div id="bl" class="corner"></div>
+<div id="br" class="corner"></div>
+
+<audio id="alarm" loop>
+<source src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3">
+</audio>
+
+<script>
+let started=false;
+let speed=1;
+
+/* tworzenie oczu */
+function createEyes(container){
+  for(let i=0;i<2;i++){
+    let e=document.createElement("div");
+    e.className="eye";
+    let p=document.createElement("div");
+    p.className="pupil";
+    e.appendChild(p);
+    container.appendChild(e);
+  }
+}
+["tl","tr","bl","br"].forEach(id=>createEyes(document.getElementById(id)));
+
+/* śledzenie */
+document.addEventListener("mousemove",e=>{
+  document.querySelectorAll(".pupil").forEach(p=>{
+    let r=p.parentElement.getBoundingClientRect();
+    let dx=e.clientX-(r.left+15);
+    let dy=e.clientY-(r.top+15);
+    let ang=Math.atan2(dy,dx);
+    p.style.transform=`translate(${Math.cos(ang)*6}px,${Math.sin(ang)*6}px)`;
+  });
+});
+
+/* chaos */
+function createWindow(){
+  let w=document.createElement("div");
+  w.className="window";
+  w.innerText="...";
+  let x=Math.random()*window.innerWidth;
+  let y=Math.random()*window.innerHeight;
+  let dx=(Math.random()*5+2)*speed;
+  let dy=(Math.random()*5+2)*speed;
+
+  document.body.appendChild(w);
+
+  function move(){
+    x+=dx;y+=dy;
+    if(x<0||x+300>window.innerWidth)dx*=-1;
+    if(y<0||y+150>window.innerHeight)dy*=-1;
+    w.style.left=x+"px";
+    w.style.top=y+"px";
+    requestAnimationFrame(move);
+  }
+  move();
+}
+
+let chaos;
+function startChaos(){
+  chaos=setInterval(()=>{
+    createWindow();
+    speed+=0.1;
+  },400);
+}
+function calmDown(){clearInterval(chaos);}
+
+/* ghost */
+let gLevel=0;
+function showGhost(){
+  let g=document.getElementById("ghost");
+  gLevel++;
+  g.style.opacity=Math.min(0.2*gLevel,0.8);
+  g.style.transform=`translateX(-50%) scale(${0.5+gLevel*0.2})`;
+}
+
+/* jumpscare */
+const faces=[
+ "https://upload.wikimedia.org/wikipedia/commons/3/3a/Creepy_face.png",
+ "https://i.imgur.com/8fK4h6R.png"
+];
+
+const screams=[
+ "https://www.soundjay.com/human/sounds/scream-01.mp3",
+ "https://www.soundjay.com/human/sounds/scream-02.mp3"
+];
+
+function jumpscareLoop(){
+ let delay=Math.random()*15000+5000;
+
+ setTimeout(()=>{
+  let js=document.getElementById("jumpscare");
+  let img=document.getElementById("jimg");
+
+  img.src=faces[Math.floor(Math.random()*faces.length)];
+  js.style.display="block";
+
+  new Audio(screams[Math.floor(Math.random()*screams.length)]).play();
+
+  setTimeout(()=>{
+    js.style.display="none";
+    showGhost();
+    jumpscareLoop();
+  },800);
+
+ },delay);
+}
+
+/* glitch text */
+function glitchText(el){
+ let chars="!@#$%^&*";
+ let txt=el.innerText;
+ let i=0;
+ let int=setInterval(()=>{
+  el.innerText=txt.split("").map((c,idx)=>{
+    if(idx<i)return txt[idx];
+    return chars[Math.floor(Math.random()*chars.length)];
+  }).join("");
+  i+=0.5;
+  if(i>=txt.length){clearInterval(int);el.innerText=txt;}
+ },40);
+}
+
+/* final loop */
+function finalLoop(){
+ let delay=Math.random()*20000+15000;
+
+ setTimeout(()=>{
+  let m=document.getElementById("finalMessage");
+  m.innerText="TO NIE JEST KONIEC";
+  m.style.display="flex";
+
+  glitchText(m);
+  calmDown();
+
+  setTimeout(()=>{
+    m.style.display="none";
+    startChaos();
+    finalLoop();
+  },2500);
+
+ },delay);
+}
+
+/* start */
+document.addEventListener("click",()=>{
+ if(started)return;
+ started=true;
+
+ document.getElementById("alarm").play();
+
+ startChaos();
+ jumpscareLoop();
+ finalLoop();
+});
+</script>
+
+</body>
+</html>
